@@ -22,7 +22,8 @@ The tree is that commit with the client overlays applied in the order the image 
    Discord links (`support-overlay/`, applied by the project overlay script with `--overlay-dir`);
 8. the download overlay: backport of upstream siteboon/claudecodeui#1759 adapted to 1.37.3, an exact
    resolver for file links in the chat and decoding of local links (`download-overlay/`, same script);
-9. the client overrides: pinned dependency versions in `package.json` / `package-lock.json`
+9. the PDF export overlay: export of a chat conversation to PDF (`pdf-export-overlay/`);
+10. the client overrides: pinned dependency versions in `package.json` / `package-lock.json`
    (`client-overrides/`).
 
 The scripts and data that apply them are in `kryton-overlays/scripts/cloudcli/` (the whole
@@ -33,10 +34,11 @@ the upstream `.gitignore` ignores `tasks.json` (the Czech overlay writes it and 
 The image then builds the client and the server from this tree and, on the built server, applies
 one more edit: the server overlay ZA6.3 (`kryton-overlays/scripts/cloudcli/server-overlay/`:
 loopback API key taken out of the environment, WebSocket key check, no bypassPermissions,
-`/api/agent` disabled, the run error code for the Czech error card). It edits the compiled
+`/api/agent` disabled, no plan mode for Claude in the chat - a plan is plain text answered in
+words, the run error code for the Czech error card). It edits the compiled
 `dist-server/` text, so its source is that script.
 
-Built from red-dwarf commit 840746e8aff87d5013ceaabecb6231d6a0f90dd0 (`scripts/cloudcli/`).
+Built from red-dwarf commit 685c74ee7efe291def00d0bfce541da5a798489f (`scripts/cloudcli/`).
 Client build: `npm ci && VITE_IS_PLATFORM=true npm run build:client`.
 Server build: `npm run build:server`, then
 `node kryton-overlays/scripts/cloudcli/server-overlay/apply-server-overlay.mjs <installed package root>`

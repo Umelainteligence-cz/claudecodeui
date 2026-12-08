@@ -29,6 +29,20 @@
  *      settings nese `disableBypassPermissionsMode: 'disable'`; kryje chat i generovani commit
  *      zpravy), Codex (`danger-full-access`), OpenCode (`--auto`), Cursor (`-f`) a terminal
  *      `/shell` (`--dangerously-skip-permissions` z zatrzitka);
+ *   3b. bez rezimu plan u Clauda (pln-r262, Honza 8. 12. 2026: plany v pracovnach jako bezny text
+ *      v chatu, na ktery jde odpovedet slovy): karta planu v CloudCLI zna jen Revise/Build a zprava
+ *      napsana behem ni ceka ve fronte. Rezim zmizi ze seznamu schopnosti, 'plan' z klienta server
+ *      uplatni jako default (vcetne povolenych nastroju planu) a model nedostane EnterPlanMode ani
+ *      ExitPlanMode (disallowedTools) - karta proto nevznikne nikdy, ani kdyz klient plan ukazuje.
+ *      Klient ma vlastni zalozni seznam rezimu (s plan): dokud se schopnosti nenactou nebo kdyz
+ *      jejich nacteni selze, nabidne plan dal a ulozeny 'plan' z localStorage nesmaze, jen ho po
+ *      nacteni schopnosti prestane vybirat; pak UI ukazuje Plan, ale bezi default (revize PR #3312,
+ *      P3, prijato - bez dopadu na bezpecnost, stejne jako u bypassPermissions). Blok planModeTools
+ *      po zmene neprobehne nikdy; zustava kvuli tomu, ze se ridi uplatnenym rezimem. Prijate
+ *      zbytkove riziko: beh, ktery by do plan mode dostal jiny mechanismus (hak se setMode,
+ *      subagent s permissionMode plan), z nej bez ExitPlanMode nevystoupi - v pracovnach takovy
+ *      mechanismus nastaveny neni. Terminal Claude Code to nemeni: tam plan mode zustava a jeho
+ *      dialog bere pripominku slovy;
  *   4. `/api/agent` (neinteraktivni beh agenta s pevnym bypass) = 403. V produktu ho nic nevola;
  *   5. `POST /api/system/update` (samoaktualizace z aplikace) = 403 KRYTON_SELF_UPDATE_DISABLED (CC9,
  *      Q1670 = A1): CloudCLI prichazi s obrazem pracovny, update z aplikace by obesel pin i overlaye.
@@ -208,13 +222,16 @@ export const EDITS = [
     },
     {
         path: 'dist-server/server/modules/providers/services/provider-capabilities.service.js',
-        why: 'rezim bypassPermissions zmizi z nabidky vsech ctyr poskytovatelu',
+        why: 'rezim bypassPermissions zmizi z nabidky vsech ctyr poskytovatelu; u Clauda i rezim plan (pln-r262)',
         before: '2642c77af13eef535fcd8f5d28968d2b667792dfce4e3caf543ad55569425dc0',
-        after: '56bbc6395aafbe387c51d2980b0ae5adc4c002fc81b8b69a08be58208fecda90',
+        after: 'af801477e118f2f2389d0e68f3bd5ae3dedb8a7ec60b6fa973f0667ea9bed6eb',
         edits: [
             {
                 find: "permissionModes: ['default', 'auto', 'acceptEdits', 'bypassPermissions', 'plan'],",
-                replace: "permissionModes: ['default', 'auto', 'acceptEdits', 'plan'], // " + MARK,
+                // pln-r262 (Honza 8. 12. 2026): Claude bez rezimu plan - plan je bezny text v chatu, na ktery
+                // jde odpovedet slovy, ne karta Revise/Build. Klient stavi nabidku z tohoto seznamu (po
+                // nacteni; do te doby a pri chybe ze zalozniho seznamu s plan, viz hlavicka bod 3b).
+                replace: "permissionModes: ['default', 'auto', 'acceptEdits'], // " + MARK,
             },
             {
                 find: "permissionModes: ['default', 'acceptEdits', 'bypassPermissions', 'plan'],",
@@ -237,7 +254,7 @@ export const EDITS = [
         // precist (hlavicka); `semanticGuard` cast toho cteni hlida pri kazdem buildu.
         measuredOn: { source: 'fork-built dist-server (scripts/cloudcli/voice-overlay)', forkCommit: '47a2d955' },
         before: '7a72041be19570e434a7f88708a1cb7fe39e0a851009660f507504fd3a775fab',
-        after: '4d1aab4190d9789b3394af71c02ba38f18d5b29cba3e56c00b2ce1cb4725fc87',
+        after: '30f971b3015dc32671d54843a92ca3dd16850a2e32c5c66a1b9372f5a8ebd2f4',
         edits: [
             {
                 find: "    if (permissionMode && permissionMode !== 'default') {\n        sdkOptions.permissionMode = permissionMode;\n    }\n",
@@ -245,11 +262,27 @@ export const EDITS = [
                     + '    // always goes to the SDK explicitly, so a permissions.defaultMode in the\n'
                     + '    // settings cannot bring bypass back, and the flag-settings layer (highest of\n'
                     + '    // the user-controlled ones) disables the mode itself.\n'
-                    + "    sdkOptions.permissionMode = (permissionMode && permissionMode !== 'bypassPermissions') ? permissionMode : 'default';\n"
+                    + '    // pln-r262: plan mode is not offered either (a plan is plain text in the chat that can be\n'
+                    + '    // answered in words); a client with a stale mode list falls back to default.\n'
+                    + "    sdkOptions.permissionMode = (permissionMode && permissionMode !== 'bypassPermissions' && permissionMode !== 'plan') ? permissionMode : 'default';\n"
                     + '    sdkOptions.settings = {\n'
                     + '        ...(sdkOptions.settings || {}),\n'
                     + "        permissions: { ...((sdkOptions.settings && sdkOptions.settings.permissions) || {}), disableBypassPermissionsMode: 'disable' }\n"
                     + '    };\n',
+            },
+            {
+                // pln-r262: the plan-mode tool grants follow the mode APPLIED, not the one the client sent -
+                // a stale 'plan' runs as default and must not auto-allow Read/Task/WebFetch/WebSearch.
+                find: "    if (permissionMode === 'plan') {\n        const planModeTools = [",
+                replace: "    if (sdkOptions.permissionMode === 'plan') { // KRYTON OVERLAY (pln-r262)\n        const planModeTools = [",
+            },
+            {
+                // pln-r262 (Honza 8. 12. 2026): the model can neither enter plan mode on its own nor show the
+                // plan card; it writes the plan as text and the person answers in words. CloudCLI only -
+                // Claude Code in the terminal keeps both (its plan dialog takes written feedback).
+                find: '    sdkOptions.disallowedTools = settings.disallowedTools || [];\n',
+                replace: '    // KRYTON OVERLAY (pln-r262): no plan mode from the model either, see the capabilities edit.\n'
+                    + "    sdkOptions.disallowedTools = [...new Set([...(settings.disallowedTools || []), 'EnterPlanMode', 'ExitPlanMode'])];\n",
             },
             {
                 find: "    if (settings.skipPermissions && permissionMode !== 'plan') {\n        sdkOptions.permissionMode = 'bypassPermissions';\n    }\n",
