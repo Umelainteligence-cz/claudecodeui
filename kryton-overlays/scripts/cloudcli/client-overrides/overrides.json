@@ -1,5 +1,5 @@
 {
-    "before": "2026-10-25T22:00:00.000Z",
+    "before": "2026-11-29T04:16:00.000Z",
     "overrides": {
         "@modelcontextprotocol/sdk@1": "1.32.1",
         "@remix-run/router@1": "1.23.4",
@@ -8,8 +8,10 @@
         "brace-expansion@2": "2.1.7",
         "brace-expansion@5": "5.0.12",
         "browserslist@4": "4.29.3",
+        "cross-spawn@6": "6.0.10",
+        "cross-spawn@7": "7.1.2",
         "defu@6": "6.1.7",
-        "dompurify@3": "3.4.17",
+        "dompurify@3": "3.5.0",
         "fast-uri@3": "3.1.8",
         "flatted@3": "3.4.4",
         "follow-redirects@1": "1.16.2",
@@ -37,6 +39,6 @@
         "tar@7": "7.5.22",
         "undici@6": "6.29.0",
         "vite@7": "7.3.7",
-        "ws@8": "8.22.0"
+        "ws@8": "8.23.0"
     }
 }

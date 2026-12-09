@@ -11,7 +11,14 @@
  *   2. balicek, ktery upstream deklaruje PRIMO (dependencies/devDependencies/optional...), npm
  *      v `overrides` s jinou hodnotou odmitne (EOVERRIDE). U nej se prepise primo deklarace na
  *      presnou verzi - jen kdyz tvar je `^x.y.z` a cilova verze ho splnuje, tedy rozsah se jen
- *      zuzi - a override dostane `$<balicek>` (prechodne kopie tehoz majoru jdou za ni);
+ *      zuzi - a override dostane TUTEZ presnou verzi (prechodne kopie tehoz majoru jdou za ni;
+ *      npm hlida jen to, aby se hodnota overridu shodovala s deklaraci). NE `$<balicek>`: npm 10
+ *      odkaz neumi vyresit pro balicek, ktery behem instalace stahuje znovu ("Unable to resolve
+ *      reference $cross-spawn", zmereno 4. 12. 2026 nad pinem 70e57859, npm 10.9.9 - arborist
+ *      cte odkaz z korene uzlu, ktery u cerstve stazeneho manifestu je ten uzel sam; csp-r262).
+ *      Primou deklaraci zuzuje jen klic v JEJIM majoru (u 0.x v jeji 0.minor): klic v jinem
+ *      majoru se s deklaraci nepotka (npm porovnava rozsah klice s rozsahem hrany) a je to obycejny
+ *      override prechodnych kopii - cross-spawn: upstream `^7.0.3`, kopie 6.0.6 pod clipboardy;
  *   3. `npm install --package-lock-only --ignore-scripts --before=<before>` prepocita lockfile (nic
  *      neinstaluje, nic nespousti); `npm ci` za nim instaluje z prepocitaneho lockfilu. `before`
  *      (okamzik v `overrides.json`) dela vysledek DETERMINISTICKY: novy balik, ktery si opravena
@@ -144,24 +151,48 @@ function caretAllows(range, version) {
     return x === 0 && y === 0 && z === c;
 }
 
+/**
+ * The scope a direct declaration covers - { major, minor } for `^x.y.z` or an exact `x.y.z` (a tree this
+ * script already narrowed), minor only meaningful for 0.x - or null for any other shape (`~`, `>=`, a tag...).
+ */
+function declaredScope(range) {
+    const m = String(range).match(/^\^?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+    return m ? { major: Number(m[1]), minor: Number(m[2]) } : null;
+}
+
+/** Does a key (`<name>@<major>` / `@~0.<minor>`) meet a direct declaration of that scope? */
+function keyMeets(e, scope) {
+    if (e.major !== scope.major) return false;
+    return e.major !== 0 || e.minor === scope.minor;
+}
+
 /** package.json with the overrides written in. Throws Refusal; does not write. */
 function planPackageJson(pkg, entries) {
     const overrides = {};
     const next = JSON.parse(JSON.stringify(pkg));
     for (const e of entries) {
         const declaredIn = DECLARED.filter((s) => pkg[s] && Object.prototype.hasOwnProperty.call(pkg[s], e.name));
-        if (declaredIn.length === 0) {
+        // a declaration in another major than the key does not meet it: the key only moves transitive copies.
+        // A shape the script cannot read (`~`, `>=`, a tag) and a peer dependency always "meet" = DIRECT_RANGE below.
+        const meeting = declaredIn.filter((s) => {
+            if (s === 'peerDependencies') return true;
+            const scope = declaredScope(pkg[s][e.name]);
+            return scope === null || keyMeets(e, scope);
+        });
+        if (meeting.length === 0) {
             overrides[e.key] = e.version;
             continue;
         }
-        for (const s of declaredIn) {
+        for (const s of meeting) {
             const range = pkg[s][e.name];
             if (s === 'peerDependencies') refuse('DIRECT_RANGE', `${e.name} is a peer dependency of the upstream package - an override there is a decision, not mechanics`);
             // `range === e.version`: a tree this script already narrowed (second run).
             if (range !== e.version && !caretAllows(range, e.version)) refuse('DIRECT_RANGE', `${e.name}: upstream declares ${JSON.stringify(range)} in ${s}; ${e.version} must satisfy a ^x.y.z range (the declaration is only narrowed)`);
             next[s][e.name] = e.version;
         }
-        overrides[e.key] = `$${e.name}`;
+        // the same exact version as the narrowed declaration (npm: an override of a direct dependency must equal it);
+        // not `$name`, which npm 10 fails to resolve for a package it fetches anew during the install
+        overrides[e.key] = e.version;
     }
     if (pkg.overrides !== undefined && JSON.stringify(pkg.overrides) !== JSON.stringify(overrides)) {
         refuse('UPSTREAM_OVERRIDES', `package.json already has its own "overrides" (${JSON.stringify(pkg.overrides).slice(0, 200)}) - merging them is a decision; re-measure the pin`);
