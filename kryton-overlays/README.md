@@ -23,7 +23,10 @@ The tree is that commit with the client overlays applied in the order the image 
 8. the download overlay: backport of upstream siteboon/claudecodeui#1759 adapted to 1.37.3, an exact
    resolver for file links in the chat and decoding of local links (`download-overlay/`, same script);
 9. the PDF export overlay: export of a chat conversation to PDF (`pdf-export-overlay/`);
-10. the client overrides: pinned dependency versions in `package.json` / `package-lock.json`
+10. the permission-mode text overlay: Claude Code gets its own sentences for the modes in the
+   composer permission menu instead of the Codex ones (`permission-overlay/`, applied by the
+   project overlay script with `--overlay-dir`);
+11. the client overrides: pinned dependency versions in `package.json` / `package-lock.json`
    (`client-overrides/`).
 
 The scripts and data that apply them are in `kryton-overlays/scripts/cloudcli/` (the whole
@@ -38,7 +41,7 @@ loopback API key taken out of the environment, WebSocket key check, no bypassPer
 words, the run error code for the Czech error card). It edits the compiled
 `dist-server/` text, so its source is that script.
 
-Built from red-dwarf commit f7350cd9f7b56f852451cf1bb9e8f2864938520b (`scripts/cloudcli/`).
+Built from red-dwarf commit 3c058dcd04d78af24284a91226641c4c7a73e5c4 (`scripts/cloudcli/`).
 Client build: `npm ci && VITE_IS_PLATFORM=true npm run build:client`.
 Server build: `npm run build:server`, then
 `node kryton-overlays/scripts/cloudcli/server-overlay/apply-server-overlay.mjs <installed package root>`

@@ -18,6 +18,7 @@ import {
   ComposerMenuItem,
   ComposerMenuSurface,
 } from '@/modules/chat/composer/ComposerMenuPrimitives';
+import { permissionModeDescription } from '@/modules/chat/permission-text/permissionModeText';
 
 type ModeAppearance = {
   icon: LucideIcon;
@@ -132,7 +133,7 @@ function ComposerPermissionMenu({
                 key={mode}
                 icon={<ModeIcon className="h-4 w-4" />}
                 label={t(`codex.modes.${mode}`, { defaultValue: mode })}
-                description={t(`codex.descriptions.${mode}`, { defaultValue: '' }) || undefined}
+                description={permissionModeDescription(t, providerLabel, mode) || undefined}
                 isSelected={mode === permissionMode}
                 onSelect={() => {
                   onSelectPermissionMode(mode);

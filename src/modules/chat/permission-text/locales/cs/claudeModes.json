@@ -1,0 +1,5 @@
+{
+  "default": "Zeptá se jen na to, co pracovna nepovolila předem. Tvůrce má úpravy souborů i příkazy povolené.",
+  "auto": "Běžně pracuje bez ptaní. Kroky posuzuje bezpečnostní kontrola, rizikové zastaví.",
+  "acceptEdits": "Jako Výchozí, povolené úpravy souborů v projektu dělá bez ptaní. Zákazy pracovny platí dál."
+}

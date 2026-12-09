@@ -1,0 +1,5 @@
+{
+  "default": "Asks only about what the workspace has not allowed in advance. Builders have file edits and commands allowed.",
+  "auto": "Normally works without asking. A safety check reviews the steps and stops risky ones.",
+  "acceptEdits": "Like Default, and makes permitted edits of project files without asking. Workspace denials still apply."
+}

@@ -1,0 +1,45 @@
+{
+  "about": "Claude Code sentences in the composer permission menu (item 1335, 8. 12. 2026). Upstream describes the modes of every provider with codex.descriptions.*, so Claude Code was explained with Codex behaviour. Applied by ../project-overlay/apply-project-overlay.mjs --overlay-dir, stage cloudcli-client, after the other client overlays. `before` = the pin after them (none of them touches this file). Texts checked against https://code.claude.com/docs/en/permission-modes on 8. 12. 2026.",
+  "upstream": {
+    "repo": "siteboon/claudecodeui",
+    "version": "1.37.3",
+    "commit": "70e57859b6224ff0eb0539fcde7d13a3186c9c93"
+  },
+  "agpl": {
+    "source": "The overlay sources (files/, patches/) live in this repository and are applied to the /src tree of stage cloudcli-client. Step 7 of docs/runbooks/2026-09-12-cloudcli-subdomain.md pushes that tree to the fork branch below and records the commit in scripts/cloudcli-agpl-offer.js (RECORD); scripts/cloudcli-agpl-offer.test.js checks the RECORD only offline (it can name a commit before it is pushed), so this pull request merges only after `node scripts/cloudcli-agpl-offer.js --online` returns 0.",
+    "fork": {
+      "repo": "Umelainteligence-cz/claudecodeui",
+      "branch": "brain-chat-v1.37.3"
+    }
+  },
+  "patches": [
+    {
+      "file": "src/modules/chat/composer/ComposerPermissionMenu.tsx",
+      "patch": "patches/src__modules__chat__composer__ComposerPermissionMenu.tsx.patch",
+      "before": "50bb35d6a65dfca69bb940ebc6d982ddf890cd79b07533ad392b076d31e9faa6",
+      "after": "b80db4cef569f02c837a1513a54e70756875ceac76420cd07600b61dd64a8fe8"
+    }
+  ],
+  "files": [
+    {
+      "path": "src/modules/chat/permission-text/locales/cs/claudeModes.json",
+      "from": "files/src/modules/chat/permission-text/locales/cs/claudeModes.json",
+      "sha256": "951b08184d53254117d74671e6efb06cae0abc27fb5f44f02e364028bbb6839e"
+    },
+    {
+      "path": "src/modules/chat/permission-text/locales/en/claudeModes.json",
+      "from": "files/src/modules/chat/permission-text/locales/en/claudeModes.json",
+      "sha256": "07ca436e803bbcdaad6f92d29a50a5f0efd8da537907732de586d01b917e4823"
+    },
+    {
+      "path": "src/modules/chat/permission-text/permissionModeText.ts",
+      "from": "files/src/modules/chat/permission-text/permissionModeText.ts",
+      "sha256": "595891cff36c7e34ce43183acf42e6d7ec9e2a700297f3f79f51740c744c029d"
+    },
+    {
+      "path": "src/modules/chat/permission-text/tests/permissionModeText.test.tsx",
+      "from": "files/src/modules/chat/permission-text/tests/permissionModeText.test.tsx",
+      "sha256": "ba2119ff57ff9e7b4e0f6195fbbf9267cd2eb511f79fe515453525e972b56318"
+    }
+  ]
+}
