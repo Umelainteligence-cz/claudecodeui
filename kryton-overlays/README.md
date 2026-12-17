@@ -41,7 +41,7 @@ loopback API key taken out of the environment, WebSocket key check, no bypassPer
 words, the run error code for the Czech error card). It edits the compiled
 `dist-server/` text, so its source is that script.
 
-Built from red-dwarf commit 3c058dcd04d78af24284a91226641c4c7a73e5c4 (`scripts/cloudcli/`).
+Built from red-dwarf commit f18f25df449fc74b8e4df603d357cd528a71546d (`scripts/cloudcli/`).
 Client build: `npm ci && VITE_IS_PLATFORM=true npm run build:client`.
 Server build: `npm run build:server`, then
 `node kryton-overlays/scripts/cloudcli/server-overlay/apply-server-overlay.mjs <installed package root>`
